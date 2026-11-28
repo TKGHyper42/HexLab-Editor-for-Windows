@@ -1,0 +1,74 @@
+name: Validate and package HexLab
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_package:
+        description: 'Upload ZIP artifact (requires available GitHub Actions storage quota)'
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python -m compileall -q hexlab tests launcher.py tools
+      - run: python -m unittest discover -s tests -v
+      - name: Large sparse file benchmark (8 GiB)
+        run: python -m tools.benchmark
+  package:
+    needs: core
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python -m pip install -r requirements-build.txt
+      - name: GUI behavior and source smoke test
+        shell: pwsh
+        env:
+          HEXLAB_GUI_TESTS: '1'
+        run: |
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m hexlab --smoke-test
+          exit $LASTEXITCODE
+      - name: Build and verify portable Windows package
+        shell: pwsh
+        run: ./package.ps1
+      - name: Audit compiled package and license inventory
+        shell: pwsh
+        run: |
+          $run = Get-ChildItem -Directory artifacts | Where-Object Name -like 'HexLab-*' | Select-Object -First 1
+          $zip = Get-ChildItem -LiteralPath $run.FullName -Filter '*.zip' -File | Select-Object -First 1
+          python -m tools.audit_package (Join-Path $run.FullName 'dist/HexLab.exe') $zip.FullName
+          exit $LASTEXITCODE
+      - name: Note about artifact retention
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.upload_package }}
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'Artifact upload not requested. Build and smoke tests ran; no downloadable ZIP was retained. Run this workflow manually with upload_package enabled when storage quota is available.'
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_package }}
+        with:
+          name: HexLab-windows-x64-rc2
+          path: |
+            artifacts/HexLab-*/*.zip
+            artifacts/HexLab-*/*.sha256
+          if-no-files-found: error
+          retention-days: 3
