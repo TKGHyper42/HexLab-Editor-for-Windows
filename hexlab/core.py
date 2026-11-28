@@ -58,6 +58,58 @@ def fingerprint(st: os.stat_result) -> tuple[int, ...]:
     return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
+if os.name == "nt":
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    class _FileInformation(ctypes.Structure):
+        _fields_ = [
+            ("attributes", wintypes.DWORD),
+            ("creation", wintypes.FILETIME),
+            ("access", wintypes.FILETIME),
+            ("write", wintypes.FILETIME),
+            ("volume", wintypes.DWORD),
+            ("size_high", wintypes.DWORD),
+            ("size_low", wintypes.DWORD),
+            ("links", wintypes.DWORD),
+            ("index_high", wintypes.DWORD),
+            ("index_low", wintypes.DWORD),
+        ]
+
+    _kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    _get_file_information = _kernel.GetFileInformationByHandle
+    _get_file_information.argtypes = [wintypes.HANDLE, ctypes.POINTER(_FileInformation)]
+    _get_file_information.restype = wintypes.BOOL
+    _get_file_type = _kernel.GetFileType
+    _get_file_type.argtypes = [wintypes.HANDLE]
+    _get_file_type.restype = wintypes.DWORD
+
+
+def handle_stamp(file) -> tuple[int, ...]:
+    """Use the same metadata source for path and open-handle checks.
+
+    On Windows, Python's stat and fstat can report different file identities
+    and timestamps for the same unchanged file. Native handle information
+    avoids this false conflict without discarding the file identity.
+    """
+    if os.name != "nt":
+        return fingerprint(os.fstat(file.fileno()))
+    handle = msvcrt.get_osfhandle(file.fileno())
+    info = _FileInformation()
+    if not _get_file_information(handle, ctypes.byref(info)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    if _get_file_type(handle) != 1 or info.attributes & (0x10 | 0x400):
+        raise ValueError("Only ordinary files are supported")
+    return (
+        int(info.volume),
+        (int(info.index_high) << 32) | int(info.index_low),
+        (int(info.size_high) << 32) | int(info.size_low),
+        (int(info.write.dwHighDateTime) << 32) | int(info.write.dwLowDateTime),
+        (int(info.creation.dwHighDateTime) << 32) | int(info.creation.dwLowDateTime),
+    )
+
+
 def file_stamp(path: Path) -> tuple[int, ...] | None:
     try:
         st = path.lstat()
@@ -65,6 +117,9 @@ def file_stamp(path: Path) -> tuple[int, ...] | None:
         return None
     if not stat.S_ISREG(st.st_mode) or getattr(st, "st_file_attributes", 0) & 0x400:
         raise ValueError("Only ordinary files are supported; links and reparse points are rejected")
+    if os.name == "nt":
+        with path.open("rb") as file:
+            return handle_stamp(file)
     return fingerprint(st)
 
 
@@ -83,7 +138,7 @@ class FileSource:
             raise ValueError("File exceeds the supported signed 64-bit length")
         # Verify that the selected object is readable and unchanged.
         with p.open("rb") as f:
-            if fingerprint(os.fstat(f.fileno())) != stamp:
+            if handle_stamp(f) != stamp:
                 raise ConflictError(f"File changed: {p}")
         return cls(p, stamp)
 
@@ -94,11 +149,11 @@ class FileSource:
     def read(self, offset: int, size: int) -> bytes:
         self.validate()
         with self.path.open("rb") as f:
-            if fingerprint(os.fstat(f.fileno())) != self.stamp:
+            if handle_stamp(f) != self.stamp:
                 raise ConflictError(f"File changed: {self.path}")
             f.seek(offset)
             data = f.read(size)
-            if fingerprint(os.fstat(f.fileno())) != self.stamp:
+            if handle_stamp(f) != self.stamp:
                 raise ConflictError(f"File changed while reading: {self.path}")
         if len(data) != size:
             raise ConflictError("Unexpected end of source file")

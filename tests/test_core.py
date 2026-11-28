@@ -21,6 +21,29 @@ class DocumentTests(unittest.TestCase):
         p.write_bytes(data)
         return p
 
+    def test_unchanged_file_has_consistent_handle_identity(self):
+        from hexlab.core import handle_stamp
+        path = self.source("identity.bin", b"unchanged")
+        stamp = file_stamp(path)
+        with path.open("rb") as opened:
+            self.assertEqual(stamp, handle_stamp(opened))
+        doc = Document.open(path)
+        for _ in range(5):
+            doc.validate()
+            self.assertEqual(doc.read(0, len(doc)), b"unchanged")
+            self.assertEqual(stamp, file_stamp(path))
+
+    def test_replaced_file_with_same_size_and_mtime_is_rejected(self):
+        path = self.source("identity.bin", b"original")
+        doc = Document.open(path)
+        before = path.stat()
+        replacement = self.source("replacement.bin", b"modified")
+        os.utime(replacement, ns=(before.st_atime_ns, before.st_mtime_ns))
+        os.replace(replacement, path)
+        with self.assertRaises(ConflictError):
+            doc.validate()
+        self.assertEqual(path.read_bytes(), b"modified")
+
     def test_empty_document_and_noop(self):
         doc = Document()
         self.assertEqual(doc.read(0, 0), b"")
