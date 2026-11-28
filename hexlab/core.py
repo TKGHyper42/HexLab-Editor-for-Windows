@@ -235,6 +235,7 @@ class Document:
 
     def read(self, offset: int, size: int) -> bytes:
         self._range(offset, size)
+        self.validate()
         if size > MAX_READ:
             raise ValueError("Use iter_chunks for reads larger than 16 MiB")
         parts = []
@@ -265,6 +266,7 @@ class Document:
         if self.readonly:
             raise PermissionError("Document is read-only")
         self._range(offset, remove)
+        self.validate()
         if not isinstance(data, bytes):
             raise TypeError("Inserted data must be bytes")
         if len(data) > MAX_EDIT or len(self) - remove + len(data) > MAX_SIZE:
@@ -283,6 +285,10 @@ class Document:
             for piece in state:
                 if isinstance(piece.source, bytes):
                     buffers[id(piece.source)] = len(piece.source)
+        # Bound metadata as well as byte buffers: highly fragmented history
+        # can otherwise retain millions of piece references.
+        while history and sum(len(state) for state in history) + len(new) > 500_000:
+            history.pop(0)
         if sum(buffers.values()) > MAX_ADDED:
             raise ValueError("Edit memory budget reached; save and reopen first")
         self._undo = history

@@ -346,7 +346,11 @@ class HexLab:
             self.cancel_button.configure(state="disabled")
             if ok:
                 self.hint.set("Ready")
-                done(value)
+                try:
+                    done(value)
+                except Exception as exc:
+                    self.hint.set("Completion failed")
+                    self.show_error(exc)
             elif isinstance(value, CancelledError):
                 self.hint.set("Cancelled")
             else:
@@ -446,11 +450,11 @@ class HexLab:
                     pos = offset + i
                     x, xa = hx + 3*c*i, ax + c*i
                     if lo <= pos < hi:
-                        for xx, width in ((x, 2*c), (xa, c)):
-                            cv.create_rectangle(xx-1, y, xx+width, y+rh, fill=SELECT, outline="")
+                        for xx, cell_width in ((x, 2*c), (xa, c)):
+                            cv.create_rectangle(xx-1, y, xx+cell_width, y+rh, fill=SELECT, outline="")
                     if pos == self.caret:
-                        for xx, width in ((x, 2*c), (xa, c)):
-                            cv.create_rectangle(xx-1, y, xx+width, y+rh, outline=ACCENT, width=2)
+                        for xx, cell_width in ((x, 2*c), (xa, c)):
+                            cv.create_rectangle(xx-1, y, xx+cell_width, y+rh, outline=ACCENT, width=2)
                     if i < len(line):
                         b = line[i]
                         val = self.nibble + "_" if pos == self.caret and self.nibble else f"{b:02X}"
@@ -603,7 +607,7 @@ class HexLab:
         return "break"
 
     def edit(self, data):
-        if not self.ready():
+        if not self.ready() or self.doc.readonly:
             return
         lo, hi = self.selection()
         remove = hi-lo if hi > lo else (0 if self.insert else min(len(data), len(self.doc)-lo))
@@ -618,7 +622,7 @@ class HexLab:
             self.show_error(e)
 
     def delete(self, backwards=False):
-        if not self.ready():
+        if not self.ready() or self.doc.readonly:
             return
         lo, hi = self.selection()
         if hi == lo:
@@ -672,7 +676,7 @@ class HexLab:
             self.delete()
 
     def paste(self):
-        if not self.ready():
+        if not self.ready() or self.doc.readonly:
             return
         try:
             value = self.root.clipboard_get()
