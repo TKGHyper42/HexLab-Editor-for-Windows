@@ -4,6 +4,12 @@ on:
     branches: [main, 'release/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      upload_package:
+        description: 'Upload ZIP artifact (requires available GitHub Actions storage quota)'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -44,11 +50,16 @@ jobs:
       - name: Build and verify portable Windows package
         shell: pwsh
         run: ./package.ps1
+      - name: Note about artifact retention
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.upload_package }}
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'Artifact upload not requested. Build and smoke tests ran; no downloadable ZIP was retained. Run this workflow manually with upload_package enabled when storage quota is available.'
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_package }}
         with:
           name: HexLab-windows-x64-rc2
           path: |
             artifacts/HexLab-*/*.zip
             artifacts/HexLab-*/*.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3

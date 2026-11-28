@@ -21,14 +21,14 @@ HexLab es un editor hexadecimal independiente, con interfaz oscura, para inspecc
 
 ### Ejecutar
 
-Windows 10/11 x64, Python 3.12 con Tk:
+Windows 10/11 x64, Python 3.12 o 3.13 con Tk 8.6:
 
 ~~~powershell
 python -m hexlab
 python -m hexlab "C:\ruta\archivo.bin"
 ~~~
 
-Para la distribución portátil, extrae todo el ZIP y abre HexLab.exe.
+La distribución portátil incluye un único **HexLab.exe** autónomo, con un icono original de hexágono burdeos y monograma 0x dorado. No requiere instalar Python. Conserva los avisos y licencias incluidos en el ZIP.
 
 ### Compilar y probar
 
@@ -41,7 +41,7 @@ python -m pip install -r requirements-build.txt
 .\package.ps1
 ~~~
 
-GitHub Actions prueba Windows y Linux y prepara el ZIP x64 con SHA-256 después de las comprobaciones. No publica versiones automáticamente.
+GitHub Actions prueba Windows y Linux y prepara el ZIP x64 con SHA-256 después de las comprobaciones. Para guardar el ZIP como artefacto descargable, ejecuta el flujo manualmente con `upload_package` activado y espacio disponible en la cuota de GitHub. Las ejecuciones normales verifican el paquete sin retenerlo. El script requiere Python 3.12/3.13 x64 con Tk 8.6; no uses Python 3.14/Tk 9 con esta versión de PyInstaller. No publica versiones automáticamente.
 
 ### Limitaciones
 
@@ -68,14 +68,14 @@ HexLab is an independent dark-themed general-purpose hexadecimal editor for insp
 
 ### Run
 
-Windows 10/11 x64, Python 3.12 with Tk:
+Windows 10/11 x64, Python 3.12 or 3.13 with Tk 8.6:
 
 ~~~powershell
 python -m hexlab
 python -m hexlab "C:\path\file.bin"
 ~~~
 
-For the portable distribution, extract the complete ZIP and open HexLab.exe.
+The portable distribution contains a single self-contained **HexLab.exe**, with an original burgundy hexagon and gold 0x icon. No separate Python installation is required. Keep the notices and licenses included in the ZIP.
 
 ### Build and test
 
@@ -88,7 +88,7 @@ python -m pip install -r requirements-build.txt
 .\package.ps1
 ~~~
 
-GitHub Actions tests Windows and Linux and prepares the x64 ZIP and SHA-256 after checks pass. It does not publish releases automatically.
+GitHub Actions tests Windows and Linux and prepares the x64 ZIP and SHA-256 after checks pass. To retain a downloadable ZIP artifact, run the workflow manually with `upload_package` enabled and available GitHub storage quota. Normal runs validate the package without retaining it. The build script requires Python 3.12/3.13 x64 with Tk 8.6; do not use Python 3.14/Tk 9 with this PyInstaller version. Releases are not published automatically.
 
 ### Limitations
 
