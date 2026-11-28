@@ -41,6 +41,12 @@ class HexLab:
         self.bookmarks: set[int] = set()
         self.pending_render = False
         self.root.title("HexLab")
+        icon = Path(getattr(sys, "_MEIPASS", Path(__file__).parent.parent)) / "hexlab.ico"
+        if icon.is_file() and sys.platform == "win32":
+            try:
+                self.root.iconbitmap(str(icon))
+            except tk.TclError:
+                pass
         self.root.configure(bg=BG)
         self.root.geometry("1180x680")
         self.root.minsize(850, 520)
