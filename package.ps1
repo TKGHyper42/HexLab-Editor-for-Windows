@@ -14,7 +14,7 @@ python -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed; package not created' }
 python tools/make_icon.py (Join-Path $Run 'hexlab.ico')
 if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed' }
-python -m PyInstaller --noconfirm --onedir --windowed --name HexLab --icon (Join-Path $Run 'hexlab.ico') --version-file assets/version.txt --distpath (Join-Path $Run 'dist') --workpath (Join-Path $Run 'work') --specpath $Run launcher.py
+python -m PyInstaller --noconfirm --onedir --windowed --name HexLab --icon (Join-Path $Run 'hexlab.ico') --version-file (Join-Path $PSScriptRoot 'assets/version.txt') --distpath (Join-Path $Run 'dist') --workpath (Join-Path $Run 'work') --specpath $Run launcher.py
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
 $App = Join-Path $Run 'dist\HexLab'
 $Exe = Join-Path $App 'HexLab.exe'
