@@ -43,7 +43,7 @@ class HexLab:
         self.root.title("HexLab")
         self.root.configure(bg=BG)
         self.root.geometry("1180x680")
-        self.root.minsize(960, 520)
+        self.root.minsize(850, 520)
         self.style()
         self.menu()
         self.layout()
@@ -56,7 +56,9 @@ class HexLab:
         s.theme_use("clam")
         s.configure(".", background=PANEL, foreground=FG, fieldbackground=BG,
                     troughcolor=BG, bordercolor="#302a32", font=("Segoe UI", 10))
-        s.configure("TButton", padding=(10, 6))
+        s.configure("TButton", padding=(8, 4))
+        s.configure("Brand.TLabel", foreground="#e6bd78", font=("Segoe UI", 15, "bold"))
+        s.map("TEntry", fieldbackground=[("readonly", BG)], foreground=[("readonly", FG)])
         s.map("TButton", background=[("active", ACCENT), ("pressed", SELECT)])
         s.configure("TCheckbutton", background=PANEL, foreground=FG)
         s.map("TCheckbutton", background=[("active", PANEL)])
@@ -89,7 +91,8 @@ class HexLab:
         section("Edit", [
             ("Undo", self.undo, "Ctrl+Z"), ("Redo", self.redo, "Ctrl+Y"),
             ("Copy", self.copy, "Ctrl+C"), ("Cut", self.cut, "Ctrl+X"),
-            ("Paste", self.paste, "Ctrl+V"), ("Delete", self.delete, "Del"),
+            ("Paste hex", self.paste, "Ctrl+V"), ("Paste UTF-8 text", self.paste_text, ""),
+            ("Select range...", self.select_range, ""), ("Fill selection...", self.fill_range, ""), ("Delete", self.delete, "Del"),
             ("Select all", self.select_all, "Ctrl+A"),
             ("Insert / overwrite", self.toggle_insert, "Ins")])
         section("Search", [
@@ -107,21 +110,37 @@ class HexLab:
         section("View", [
             ("8 bytes per row", lambda: self.set_bpr(8), ""),
             ("16 bytes per row", lambda: self.set_bpr(16), ""),
+            ("32 bytes per row", lambda: self.set_bpr(32), ""),
             ("Larger font", lambda: self.zoom(1), "Ctrl++"),
             ("Smaller font", lambda: self.zoom(-1), "Ctrl+-")])
-        section("Help", [("About HexLab", self.about, "")])
+        section("Help", [("Open sample document", self.sample, ""), ("About HexLab", self.about, "")])
         self.root.configure(menu=bar)
 
     def layout(self):
         toolbar = ttk.Frame(self.root, padding=(10, 7))
         toolbar.pack(fill="x")
-        ttk.Label(toolbar, text="HEXLAB", style="Title.TLabel").pack(side="left", padx=(0, 14))
+        ttk.Label(toolbar, text="HEXLAB", style="Brand.TLabel").pack(side="left", padx=(0, 14))
         for label, command in (("New", self.new), ("Open", self.open), ("Save", self.save),
                                ("Undo", self.undo), ("Redo", self.redo),
                                ("Find", lambda: self.find_dialog(False)), ("Go to", self.goto)):
             ttk.Button(toolbar, text=label, command=command).pack(side="left", padx=2)
         self.mode_text = tk.StringVar()
         ttk.Label(toolbar, textvariable=self.mode_text, style="Muted.TLabel").pack(side="right")
+        quick = ttk.Frame(self.root, padding=(10, 4))
+        quick.pack(fill="x")
+        self.search_text = tk.StringVar()
+        self.search_mode = tk.StringVar(value="Hex")
+        ttk.Label(quick, text="Search").pack(side="left", padx=(0, 5))
+        ttk.Combobox(quick, textvariable=self.search_mode, values=("Hex", "UTF-8"), state="readonly", width=6).pack(side="left")
+        entry = ttk.Entry(quick, textvariable=self.search_text, width=24)
+        entry.pack(side="left", padx=4)
+        entry.bind("<Return>", lambda _e: self.quick_find(False))
+        for label, fn in (("Previous",lambda: self.quick_find(True)),("Next",lambda: self.quick_find(False)),
+                          ("Analysis",self.checksums),("Compare",self.compare_file),("Range",self.select_range)):
+            ttk.Button(quick, text=label, command=fn).pack(side="left", padx=2)
+        self.doc_info = tk.StringVar(value="Untitled")
+        ttk.Label(self.root, textvariable=self.doc_info, style="Muted.TLabel", padding=(12,5)).pack(fill="x")
+        ttk.Separator(self.root).pack(fill="x", padx=8)
         bottom = ttk.Frame(self.root, padding=(9, 6))
         bottom.pack(side="bottom", fill="x")
         self.status = tk.StringVar()
@@ -133,18 +152,28 @@ class HexLab:
 
         frame = ttk.Frame(self.root)
         frame.pack(fill="both", expand=True, padx=8, pady=(0, 5))
-        inspector = ttk.Frame(frame, padding=12, width=205)
+        inspector = ttk.Frame(frame, padding=10, width=225)
         inspector.pack(side="right", fill="y", padx=(6, 0))
         inspector.pack_propagate(False)
         ttk.Label(inspector, text="DATA INSPECTOR", style="Title.TLabel").pack(anchor="w")
         ttk.Checkbutton(inspector, text="Big endian", variable=self.big, command=self.refresh).pack(anchor="w", pady=8)
         self.values = {}
-        for name in inspect(b""):
-            ttk.Label(inspector, text=name, style="Muted.TLabel").pack(anchor="w")
+        fields = ttk.Frame(inspector)
+        fields.pack(fill="x")
+        fields.columnconfigure(1, weight=1)
+        for row, name in enumerate(inspect(b"")):
+            ttk.Label(fields, text=name, style="Muted.TLabel").grid(row=row, column=0, sticky="w", pady=2)
             var = tk.StringVar(value="—")
             self.values[name] = var
-            value = ttk.Entry(inspector, textvariable=var, state="readonly", width=23)
-            value.pack(fill="x", pady=(0, 3))
+            value = ttk.Entry(fields, textvariable=var, state="readonly", width=12)
+            value.grid(row=row, column=1, sticky="ew", padx=(5,0), pady=2)
+        ttk.Separator(inspector).pack(fill="x", pady=8)
+        ttk.Label(inspector, text="SELECTION", style="Title.TLabel").pack(anchor="w")
+        self.selection_info = tk.StringVar(value="No selection")
+        ttk.Label(inspector, textvariable=self.selection_info, wraplength=195, justify="left").pack(anchor="w", pady=4)
+        for label, fn in (("Export selection",self.export),("Fill selection",self.fill_range),
+                          ("Toggle bookmark",self.toggle_bookmark),("Next bookmark",self.goto_bookmark)):
+            ttk.Button(inspector, text=label, command=fn).pack(fill="x", pady=2)
         editor = ttk.Frame(frame)
         editor.pack(side="left", fill="both", expand=True)
         self.f = font.Font(family=MONO, size=11)
@@ -152,7 +181,16 @@ class HexLab:
                                 scrollregion=(0, 0, 1, 1))
         self.vscroll = ttk.Scrollbar(editor, orient="vertical", command=self.scroll)
         self.vscroll.pack(side="right", fill="y")
+        self.hscroll = ttk.Scrollbar(editor, orient="horizontal", command=self.canvas.xview)
+        self.hscroll.pack(side="bottom", fill="x")
+        self.canvas.configure(xscrollcommand=self.hscroll.set)
         self.canvas.pack(fill="both", expand=True)
+        self.context = tk.Menu(self.root, tearoff=False)
+        for label, callback in (("Copy hex",self.copy),("Paste hex",self.paste),("Paste text",self.paste_text),
+                                ("Select range",self.select_range),("Fill selection",self.fill_range),
+                                ("Export selection",self.export),("Analyze",self.checksums)):
+            self.context.add_command(label=label, command=callback)
+        self.canvas.bind("<Button-3>", lambda e: self.context.tk_popup(e.x_root,e.y_root))
         self.canvas.bind("<Configure>", lambda _e: self.schedule_render())
         self.canvas.bind("<Button-1>", self.click)
         self.canvas.bind("<B1-Motion>", self.drag)
@@ -175,7 +213,7 @@ class HexLab:
             ("<F3>", lambda: self.find_next(False)), ("<Shift-F3>", lambda: self.find_next(True)),
             ("<Control-plus>", lambda: self.zoom(1)), ("<Control-minus>", lambda: self.zoom(-1)),
         ):
-            self.root.bind(seq, lambda _e, fn=callback: (fn(), "break")[1])
+            self.root.bind(seq, lambda e, fn=callback: None if isinstance(e.widget,(tk.Entry,ttk.Entry,ttk.Combobox,tk.Text)) and fn in (self.copy,self.cut,self.paste,self.select_all) else (fn(), "break")[1])
 
     def ready(self):
         return not self.busy
@@ -201,6 +239,8 @@ class HexLab:
         self.anchor = None
         self.nibble = ""
         self.pattern = b""
+        self.search_text.set("")
+        self.canvas.xview_moveto(0)
         self.bookmarks.clear()
         self.hint.set("Ready")
         self.canvas.focus_set()
@@ -346,6 +386,9 @@ class HexLab:
         self.root.title(f"HexLab {__version__} — {self.doc.path.name if self.doc.path else 'Untitled'}"
                         + (" *" if self.doc.dirty else ""))
         self.mode_text.set("READ ONLY" if self.doc.readonly else ("INSERT" if self.insert else "OVERWRITE"))
+        self.doc_info.set(f"{self.doc.path.name if self.doc.path else 'Untitled'}   |   {len(self.doc):,} bytes   |   {'Modified' if self.doc.dirty else 'Unmodified'}")
+        lo, hi = self.selection()
+        self.selection_info.set(f"Start: 0x{lo:X}\nEnd (exclusive): 0x{hi:X}\nLength: {hi-lo:,} bytes")
         self.schedule_render()
 
     def render(self):
@@ -359,12 +402,26 @@ class HexLab:
         self.vscroll.set(self.top / total, min(1, (self.top + visible) / total))
         cv = self.canvas
         cv.delete("all")
-        cv.create_rectangle(0, 0, cv.winfo_width(), rh + 4, fill=PANEL, outline="")
+        width = max(cv.winfo_width(), ax + (self.bpr+2)*c)
+        cv.configure(scrollregion=(0, 0, width, cv.winfo_height()))
+        cv.create_rectangle(0, 0, width, rh + 4, fill=PANEL, outline="")
         def text(x, y, value, color=FG):
             cv.create_text(x, y, text=value, anchor="nw", font=self.f, fill=color)
         text(12, 3, "OFFSET (HEX)", MUTED)
         text(hx, 3, " ".join(f"{n:02X}" for n in range(self.bpr)), MUTED)
         text(ax, 3, "ASCII", MUTED)
+        cv.create_line(hx-9,0,hx-9,cv.winfo_height(),fill="#302a32")
+        cv.create_line(ax-9,0,ax-9,cv.winfo_height(),fill="#302a32")
+        if len(self.doc) == 0:
+            y = rh*4
+            cv.create_text(22,y,anchor="nw",text="Open a binary file to begin",font=("Segoe UI",18,"bold"),fill=FG)
+            cv.create_text(22,y+38,anchor="nw",text="Any file format | Ctrl+O to open | Type hex bytes to create a file",font=("Segoe UI",10),fill=MUTED)
+            for i,(label,fn) in enumerate((("Open file",self.open),("Try sample",self.sample))):
+                x=22+i*125
+                tag=f"welcome{i}"
+                cv.create_rectangle(x,y+75,x+115,y+110,fill=PANEL,outline=ACCENT,tags=tag)
+                cv.create_text(x+57,y+92,text=label,font=("Segoe UI",10),fill=FG,tags=tag)
+                cv.tag_bind(tag,"<Button-1>",lambda _e,callback=fn: self.root.after_idle(callback))
         start = self.top * self.bpr
         count = max(0, min(len(self.doc) - start, visible * self.bpr))
         try:
@@ -376,7 +433,7 @@ class HexLab:
                     break
                 y = (row + 1) * rh + 4
                 if row % 2:
-                    cv.create_rectangle(0, y, cv.winfo_width(), y + rh, fill="#151319", outline="")
+                    cv.create_rectangle(0, y, width, y + rh, fill="#151319", outline="")
                 text(12, y + 1, f"{offset:016X}", ACCENT if offset in self.bookmarks else MUTED)
                 line = data[row*self.bpr:(row+1)*self.bpr]
                 for i in range(min(self.bpr, len(line) + (offset + len(line) == len(self.doc)))):
@@ -434,6 +491,7 @@ class HexLab:
 
     def position(self, x, y, dragging=False):
         rh, c = self.row_height(), self.char_width()
+        x = self.canvas.canvasx(x)
         row = (y - rh - 4) // rh
         if row < 0 or row >= self.rows():
             return None
@@ -558,9 +616,11 @@ class HexLab:
             return
         lo, hi = self.selection()
         if hi == lo:
-            if backwards and lo:
+            if backwards:
+                if lo == 0:
+                    return
                 lo -= 1
-            elif not backwards and hi < len(self.doc):
+            elif hi < len(self.doc):
                 hi += 1
         if hi > lo:
             try:
@@ -610,13 +670,82 @@ class HexLab:
             return
         try:
             value = self.root.clipboard_get()
-            data = parse_hex(value) if self.column == "hex" else value.encode("utf-8")
+            data = parse_hex(value)
             if len(data) > MAX_EDIT:
                 raise ValueError("Paste exceeds 16 MiB")
             if data:
                 self.edit(data)
         except Exception as e:
             self.show_error(e)
+
+    def paste_text(self):
+        if not self.ready() or self.doc.readonly:
+            return
+        try:
+            data = self.root.clipboard_get().encode("utf-8")
+            if len(data) > MAX_EDIT:
+                raise ValueError("Paste exceeds 16 MiB")
+            if data:
+                self.edit(data)
+        except Exception as exc:
+            self.show_error(exc)
+
+    def quick_find(self, backwards):
+        if not self.ready():
+            return
+        try:
+            p = self.search_text.get()
+            pattern = parse_hex(p) if self.search_mode.get() == "Hex" else p.encode("utf-8")
+            if not pattern:
+                raise ValueError("Enter a search pattern")
+            start = self.caret + (-1 if backwards else 1) if pattern == self.pattern else self.caret
+            self.pattern = pattern
+            self.search(start, backwards)
+        except Exception as exc:
+            self.show_error(exc)
+
+    def select_range(self):
+        if not self.ready() or not len(self.doc):
+            return
+        value = simpledialog.askstring("Select range", "Start offset and length in hex (e.g. 10 20):", parent=self.root)
+        if value is None:
+            return
+        try:
+            start, count = (int(v,16) for v in value.split())
+            if start < 0 or count <= 0 or start+count > len(self.doc):
+                raise ValueError("Range outside document")
+            self.highlight_match(start,count)
+        except Exception as exc:
+            self.show_error(exc)
+
+    def fill_range(self):
+        if not self.ready() or self.doc.readonly:
+            return
+        lo, hi = self.selection()
+        if hi <= lo:
+            self.show_error("Select a nonempty byte range first.")
+            return
+        if hi-lo > MAX_EDIT:
+            self.show_error("Fill is limited to 16 MiB per edit.")
+            return
+        value = simpledialog.askstring("Fill selection","Hexadecimal byte (00-FF):",parent=self.root)
+        if value is None:
+            return
+        try:
+            byte = parse_hex(value)
+            if len(byte) != 1:
+                raise ValueError("Enter exactly one byte")
+            self.edit(byte*(hi-lo))
+        except Exception as exc:
+            self.show_error(exc)
+
+    def sample(self):
+        def action():
+            doc = Document()
+            doc.splice(0,0,bytes(range(256)) + b"HexLab | Binary editor\x00" + bytes(range(255,-1,-1)))
+            self.set_document(doc)
+            self.hint.set("Unsaved synthetic sample; no disk file opened")
+        self.guard(action)
 
     def undo(self):
         if self.ready() and self.doc.undo():

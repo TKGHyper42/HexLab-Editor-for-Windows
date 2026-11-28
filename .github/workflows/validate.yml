@@ -46,7 +46,7 @@ jobs:
         run: ./package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: HexLab-windows-x64-rc1
+          name: HexLab-windows-x64-rc2
           path: |
             artifacts/HexLab-*/*.zip
             artifacts/HexLab-*/*.sha256

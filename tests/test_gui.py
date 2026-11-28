@@ -39,3 +39,28 @@ class GuiTests(unittest.TestCase):
         app.refresh()
         self.root.update_idletasks()
         self.assertEqual(app.values["UInt16"].get(), "259")
+
+    def test_clipboard_lossless_in_ascii_mode(self):
+        app = self.app
+        app.edit(b"\xde\xad\xbe\xef")
+        app.select_all()
+        self.assertTrue(app.copy())
+        app.move(4)
+        app.column = "ascii"
+        app.paste()
+        self.assertEqual(app.doc.read(0, 8), b"\xde\xad\xbe\xef"*2)
+
+    def test_backspace_at_zero(self):
+        app = self.app
+        app.edit(b"\x01\x02")
+        app.move(0)
+        app.delete(True)
+        self.assertEqual(app.doc.read(0, 2), b"\x01\x02")
+
+    def test_sample_is_unsaved_general_document(self):
+        app = self.app
+        app.sample()
+        self.assertIsNone(app.doc.path)
+        self.assertEqual(app.doc.read(0, 256), bytes(range(256)))
+        self.assertTrue(app.doc.dirty)
+        app.root.update_idletasks()

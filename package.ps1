@@ -1,7 +1,7 @@
 param([string]$OutputRoot = (Join-Path $PSScriptRoot 'artifacts'))
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
-$Version = '0.1.0-rc.1'
+$Version = '0.1.0-rc.2'
 New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 $Run = Join-Path $OutputRoot ("HexLab-$Version-" + [Guid]::NewGuid().ToString('N').Substring(0,8))
 New-Item -ItemType Directory -Path $Run | Out-Null

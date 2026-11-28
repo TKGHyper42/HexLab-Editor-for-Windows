@@ -1,12 +1,11 @@
 # Changelog
 
-## 0.1.0-rc.1 (unreleased)
+## 0.1.0-rc.2 (unreleased)
 
-- Preserve the original register laboratory workflow under the independent HexLab identity.
-- Remove the prior branded window/header and hardcoded receiver instance path.
-- Start offline; add explicit supported receiver selection and offline snapshot import.
-- Validate complete HID responses; isolate local staging and snapshot export.
-- Add a general file-backed binary editor, checksums, entropy, inspector and comparison.
-- Add transactional save with backup, bounded editing history, deterministic tests and portable Windows packaging.
+- General-purpose editor is the only application; experimental device modules removed.
+- Preserve latest validated core, Windows file-identity fix and packaging path correction.
+- Add persistent search bar, range and fill tools, horizontal scrolling, compact inspector, context menu and synthetic sample.
+- Correct lossless clipboard paste and backspace at offset zero; add regression tests.
+- Spanish-first bilingual README and independent branding.
 
-Pending: Windows GUI and physical-receiver acceptance, CI results and final release authorization.
+Release validation is pending.
