@@ -34,5 +34,6 @@ for name in ("pyinstaller", "pyinstaller-hooks-contrib", "altgraph", "packaging"
             add(Path(dist.locate_file(entry)), name + "-" + entry.name)
     manifest.append(name + " version " + dist.version)
 (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-if not any(x.startswith("Python-LICENSE") for x in manifest):
-    raise SystemExit("Python license not found; review before distributing")
+for prefix in ("Python-LICENSE", "TclTk-", "pyinstaller-"):
+    if not any(x.startswith(prefix) for x in manifest):
+        raise SystemExit(f"Required runtime notice missing: {prefix}")

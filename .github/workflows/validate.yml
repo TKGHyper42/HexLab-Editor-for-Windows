@@ -27,6 +27,8 @@ jobs:
           architecture: x64
       - run: python -m compileall -q hexlab tests launcher.py tools
       - run: python -m unittest discover -s tests -v
+      - name: Large sparse file benchmark (8 GiB)
+        run: python -m tools.benchmark
   package:
     needs: core
     runs-on: windows-latest
@@ -50,6 +52,13 @@ jobs:
       - name: Build and verify portable Windows package
         shell: pwsh
         run: ./package.ps1
+      - name: Audit compiled package and license inventory
+        shell: pwsh
+        run: |
+          $run = Get-ChildItem -Directory artifacts | Where-Object Name -like 'HexLab-*' | Select-Object -First 1
+          $zip = Get-ChildItem -LiteralPath $run.FullName -Filter '*.zip' -File | Select-Object -First 1
+          python -m tools.audit_package (Join-Path $run.FullName 'dist/HexLab.exe') $zip.FullName
+          exit $LASTEXITCODE
       - name: Note about artifact retention
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.upload_package }}
         shell: pwsh

@@ -18,3 +18,9 @@
 - Local executable: 11,513,673 bytes; SHA-256: 8b116bbe7d83f5312074f8c1d4f66e1e199025f21ba3ad4b3850494a48002c00.
 
 Manual acceptance, performance measurements and final release approval remain pending.
+
+### Stabilization work
+
+- Fixed a selection-rendering defect, bounded fragmented edit history and checked source identity even for fully edited ranges.
+- Expanded core and GUI integration tests, including save, compare, replace, export, cancellation and unsaved edits.
+- Added reproducible 8 GiB logical sparse-file benchmark and packaged executable/ZIP license inventory audit to CI. Results must be verified before changing release status.

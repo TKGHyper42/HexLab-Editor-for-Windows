@@ -109,6 +109,7 @@ python -m unittest discover -s tests -v
 $env:HEXLAB_GUI_TESTS = '1'
 python -m unittest discover -s tests -v
 python -m hexlab --smoke-test
+python -m tools.benchmark
 ~~~
 
 Las pruebas de interfaz requieren un entorno gráfico. La retención de artefactos de GitHub Actions es opcional mediante upload_package, debido a la cuota de almacenamiento.
@@ -209,6 +210,7 @@ python -m unittest discover -s tests -v
 $env:HEXLAB_GUI_TESTS = '1'
 python -m unittest discover -s tests -v
 python -m hexlab --smoke-test
+python -m tools.benchmark
 ~~~
 
 GUI tests require a graphical environment. GitHub Actions artifact retention is optional via upload_package because of storage quota.
