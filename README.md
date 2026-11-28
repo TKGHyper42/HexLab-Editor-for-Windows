@@ -1,97 +1,127 @@
 # HexLab
 
-**Editor hexadecimal general para Windows | 0.1.0 RC2**
+**Editor hexadecimal general para Windows · 0.1.0 RC2**
 
-[Español](#español) · [English](#english)
+[Español](#español) · [English](#english) · [Releases](https://github.com/TKGHyper42/HexLab-Editor-for-Windows/releases)
 
 ## Español
 
-HexLab es un editor hexadecimal independiente, con interfaz oscura, para inspeccionar y editar archivos binarios de cualquier formato.
+HexLab es un editor hexadecimal independiente de escritorio para inspeccionar, modificar y analizar archivos binarios. Interfaz oscura, icono propio y funcionamiento local, sin cuentas, telemetría ni privilegios de administrador.
 
-### Funciones
+### Funcionalidades
 
-- Edición hexadecimal y ASCII, inserción, sobrescritura, borrado y Undo/Redo.
-- Lectura por segmentos, filas virtualizadas, offsets de 64 bits.
-- Búsqueda hexadecimal/UTF-8, reemplazo individual, navegación por offset.
-- Selección de rangos, relleno, portapapeles hexadecimal sin pérdida, pegado de texto explícito, exportación y marcadores.
-- Inspector de enteros y punto flotante, little endian y big endian.
-- CRC32, MD5, SHA-1, SHA-256, entropía y comparación binaria.
-- Solo lectura, guardado por etapas, detección de cambios externos y respaldo independiente.
-- Vista de 8, 16 o 32 bytes por fila, desplazamiento horizontal y muestra sintética.
+- Editor hexadecimal y ASCII con inserción, sobrescritura, eliminación y deshacer/rehacer.
+- Lectura por bloques, filas virtualizadas y offsets de 64 bits.
+- Búsqueda hexadecimal y UTF-8, anterior/siguiente, reemplazo individual y navegación por offset.
+- Selección y relleno de rangos, portapapeles hexadecimal sin pérdida, pegado de texto, exportación y marcadores.
+- Inspector de enteros y flotantes con little endian y big endian.
+- CRC32, MD5, SHA-1, SHA-256, entropía de Shannon y comparación binaria por offsets.
+- Modo de solo lectura, guardado por etapas, detección de cambios externos y respaldo independiente.
+- Vista de 8, 16 o 32 bytes por fila, desplazamiento horizontal y vertical, menú contextual y muestra sintética.
 
-### Ejecutar
+### Descarga y uso
 
-Windows 10/11 x64, Python 3.12 o 3.13 con Tk 8.6:
+Windows 10/11 x64. Cuando la versión esté publicada, descarga el ZIP portátil desde [Releases](https://github.com/TKGHyper42/HexLab-Editor-for-Windows/releases), extráelo y abre **HexLab.exe**. También se incluye el EXE autónomo por separado; conserva las licencias y avisos del ZIP junto a él. No necesitas instalar Python.
+
+La versión 0.1.0 RC2 es una candidata a lanzamiento, no una versión estable certificada. El ejecutable no tiene firma Authenticode.
+
+### Compilar desde el código
+
+Utiliza Python 3.12 o 3.13 x64 con Tk 8.6. Python 3.14/Tk 9 no es compatible con el empaquetador fijado en este proyecto.
+
+~~~powershell
+python -m pip install -r requirements-build.txt
+.\package.ps1
+~~~
+
+El script ejecuta las pruebas, genera el icono, compila un EXE autónomo con PyInstaller, comprueba su arranque y metadatos y crea un ZIP con licencias y SHA-256 en artifacts/.
+
+Para ejecutar desde el código:
 
 ~~~powershell
 python -m hexlab
 python -m hexlab "C:\ruta\archivo.bin"
 ~~~
 
-La distribución portátil incluye un único **HexLab.exe** autónomo, con un icono original de hexágono burdeos y monograma 0x dorado. No requiere instalar Python. Conserva los avisos y licencias incluidos en el ZIP.
+### Arquitectura y validación
 
-### Compilar y probar
+El motor binario (hexlab/core.py) utiliza segmentos inmutables respaldados por archivos y buffers acotados, índices de offsets y guardado con respaldo. La interfaz (hexlab/app.py) dibuja únicamente las filas visibles y ejecuta operaciones largas en tareas cancelables. No incluye código de otros editores ni módulos experimentales específicos de hardware.
+
+Las pruebas de GitHub Actions verifican el motor en Linux y Windows, la interfaz en Windows y el arranque del EXE empaquetado. La ejecución [46118484988](https://github.com/TKGHyper42/HexLab-Editor-for-Windows/actions/runs/46118484988) completó las comprobaciones del paquete autónomo. La compilación local de RC2 con Python 3.13.14 y Tk 8.6 también superó la prueba de arranque. La retención del ZIP en Actions es opcional (upload_package) por la cuota de almacenamiento.
 
 ~~~powershell
 python -m unittest discover -s tests -v
 $env:HEXLAB_GUI_TESTS = '1'
 python -m unittest discover -s tests -v
 python -m hexlab --smoke-test
-python -m pip install -r requirements-build.txt
-.\package.ps1
 ~~~
-
-GitHub Actions prueba Windows y Linux y prepara el ZIP x64 con SHA-256 después de las comprobaciones. Para guardar el ZIP como artefacto descargable, ejecuta el flujo manualmente con `upload_package` activado y espacio disponible en la cuota de GitHub. Las ejecuciones normales verifican el paquete sin retenerlo. El script requiere Python 3.12/3.13 x64 con Tk 8.6; no uses Python 3.14/Tk 9 con esta versión de PyInstaller. No publica versiones automáticamente.
 
 ### Limitaciones
 
-Versión candidata, no certificada estable. Conserva respaldos de archivos importantes. Guardar puede requerir espacio adicional para temporales y copias; el historial se reinicia tras guardar. No se conservan todos los metadatos NTFS ni la asignación dispersa. La detección de cambios externos es de mejor esfuerzo, no un bloqueo exclusivo. La búsqueda es exacta. No admite edición directa de discos físicos ni memoria de procesos. El ejecutable no cuenta con firma Authenticode.
+Conserva respaldos de archivos importantes. El guardado necesita espacio para temporales y copias y reinicia el historial de edición. No preserva todos los metadatos NTFS ni la asignación dispersa. La detección de cambios externos no es un bloqueo exclusivo; existe una ventana de concurrencia entre comprobaciones. La búsqueda es exacta, los cambios tienen límites de memoria y la comparación usa offsets alineados. No admite edición de discos físicos ni memoria de procesos.
 
-Consulta [arquitectura](docs/ARCHITECTURE.md), [seguridad](SECURITY.md), [contribución](CONTRIBUTING.md), [cambios](CHANGELOG.md), [avisos de terceros](THIRD_PARTY_NOTICES.md) y [criterios de lanzamiento](docs/RELEASE_CHECKLIST.md).
+Antes de una versión estable quedan pendientes la aceptación manual integral, las mediciones de rendimiento con archivos grandes y la revisión final de distribución y licencias.
+
+Licencia [MIT](LICENSE) · [Cambios](CHANGELOG.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Avisos de terceros](THIRD_PARTY_NOTICES.md)
 
 ---
 
 ## English
 
-HexLab is an independent dark-themed general-purpose hexadecimal editor for inspecting and editing arbitrary binary files.
+HexLab is an independent desktop hexadecimal editor for inspecting, modifying and analyzing binary files. Dark interface, original icon and local operation with no accounts, telemetry or administrator privileges.
 
 ### Features
 
-- Hex and ASCII editing, insertion, overwrite, deletion and undo/redo.
-- Segmented reads, virtualized rows and 64-bit offsets.
-- Hex/UTF-8 search, single-match replacement and offset navigation.
-- Range selection, fill, lossless hex clipboard, explicit text paste, export and bookmarks.
-- Integer and floating-point inspector, little and big endian.
-- CRC32, MD5, SHA-1, SHA-256, entropy and binary comparison.
+- Hex and ASCII editor with insertion, overwrite, deletion and undo/redo.
+- Chunked reads, virtualized rows and 64-bit offsets.
+- Hex and UTF-8 search, previous/next match, single-match replacement and offset navigation.
+- Range selection and fill, lossless hex clipboard, text paste, export and bookmarks.
+- Signed/unsigned integer and floating-point inspector, little and big endian.
+- CRC32, MD5, SHA-1, SHA-256, Shannon entropy and aligned binary comparison.
 - Read-only mode, staged saving, external-change checks and independent backups.
-- 8, 16 or 32 bytes per row, horizontal scrolling and a synthetic sample document.
+- 8, 16 or 32 bytes per row, horizontal and vertical scrolling, context menu and synthetic sample.
 
-### Run
+### Download and run
 
-Windows 10/11 x64, Python 3.12 or 3.13 with Tk 8.6:
+Windows 10/11 x64. Once the release is published, download the portable ZIP from [Releases](https://github.com/TKGHyper42/HexLab-Editor-for-Windows/releases), extract it and open **HexLab.exe**. A standalone EXE is also provided separately; retain the licenses and notices in the ZIP alongside it. No Python installation is required.
+
+Version 0.1.0 RC2 is a release candidate, not certified stable. The executable is not Authenticode-signed.
+
+### Build from source
+
+Use Python 3.12 or 3.13 x64 with Tk 8.6. Python 3.14/Tk 9 is incompatible with the pinned packaging tool.
+
+~~~powershell
+python -m pip install -r requirements-build.txt
+.\package.ps1
+~~~
+
+The script runs tests, generates the icon, builds a self-contained EXE with PyInstaller, verifies startup and metadata, and creates a ZIP with licenses and SHA-256 in artifacts/.
+
+Run from source:
 
 ~~~powershell
 python -m hexlab
 python -m hexlab "C:\path\file.bin"
 ~~~
 
-The portable distribution contains a single self-contained **HexLab.exe**, with an original burgundy hexagon and gold 0x icon. No separate Python installation is required. Keep the notices and licenses included in the ZIP.
+### Architecture and validation
 
-### Build and test
+The binary engine (hexlab/core.py) uses immutable file-backed pieces, bounded buffers, offset indexes and staged saving with backups. The UI (hexlab/app.py) renders visible rows and runs long operations in cancellable workers. No other editor's code or experimental hardware-specific modules are included.
+
+GitHub Actions checks the core on Linux and Windows, GUI behavior on Windows and the packaged executable's startup. Run [46118484988](https://github.com/TKGHyper42/HexLab-Editor-for-Windows/actions/runs/46118484988) passed standalone packaging checks. A local RC2 build using Python 3.13.14/Tk 8.6 also passed its smoke test. Actions ZIP retention is optional (upload_package) because of storage quota.
 
 ~~~powershell
 python -m unittest discover -s tests -v
 $env:HEXLAB_GUI_TESTS = '1'
 python -m unittest discover -s tests -v
 python -m hexlab --smoke-test
-python -m pip install -r requirements-build.txt
-.\package.ps1
 ~~~
-
-GitHub Actions tests Windows and Linux and prepares the x64 ZIP and SHA-256 after checks pass. To retain a downloadable ZIP artifact, run the workflow manually with `upload_package` enabled and available GitHub storage quota. Normal runs validate the package without retaining it. The build script requires Python 3.12/3.13 x64 with Tk 8.6; do not use Python 3.14/Tk 9 with this PyInstaller version. Releases are not published automatically.
 
 ### Limitations
 
-Release candidate, not certified stable. Keep independent backups. Saving may require extra disk space for staging and backups, and clears undo history. Not all NTFS metadata or sparse allocation is preserved. External modification detection is best-effort, not an exclusive lock. Search is exact. Direct raw-disk and process-memory editing are not supported. The executable is not Authenticode-signed.
+Keep independent backups. Saving needs staging and backup space and clears undo history. Not all NTFS metadata or sparse allocation is preserved. External-change detection is not an exclusive lock; a concurrent-change window remains. Search is exact, edits have memory limits, and comparison uses aligned offsets. Raw-disk and process-memory editing are not supported.
 
-See [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), [contributing](CONTRIBUTING.md), [changes](CHANGELOG.md), [third-party notices](THIRD_PARTY_NOTICES.md) and [release criteria](docs/RELEASE_CHECKLIST.md).
+Full manual acceptance, large-file performance measurement and final distribution/license review remain pending before a stable release.
+
+[MIT license](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

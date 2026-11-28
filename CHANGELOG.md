@@ -1,15 +1,20 @@
 # Changelog
 
-## 0.1.0-rc.2 (unreleased)
+## 0.1.0-rc.2 (release candidate)
 
-- General-purpose editor is the only application; experimental device modules removed.
-- Preserve latest validated core, Windows file-identity fix and packaging path correction.
-- Add persistent search bar, range and fill tools, horizontal scrolling, compact inspector, context menu and synthetic sample.
-- Correct lossless clipboard paste and backspace at offset zero; add regression tests.
-- Spanish-first bilingual README and independent branding.
+- Independent general-purpose hex/ASCII editor, without experimental hardware-specific modules.
+- File-backed segmented storage, 64-bit offsets, bounded undo/redo, staged saving and backup.
+- Search, replace, range fill, lossless clipboard, inspector, checksums, entropy and binary comparison.
+- Persistent search bar, context menu, horizontal scrolling, compact inspector and sample document.
+- Windows file-identity checks and regression tests.
+- Original gold 0x hexagon icon, embedded in the window and executable.
+- Single-file Windows x64 packaging with Python 3.12/3.13 and Tk 8.6.
+- Spanish-first bilingual README and consolidated documentation.
 
-- Add original multi-resolution gold 0x icon to the executable and window.
-- Package as a single self-contained Windows x64 executable; require Python 3.12/3.13 and Tk 8.6 at build time.
-- Validate executable metadata and icon; make CI artifact retention opt-in because the GitHub storage quota was exhausted.
+### Validation
 
-Local RC2 one-file smoke test passed on Windows 11 with Python 3.13.14/Tk 8.6 (source 59c7cac). New CI packaging validation and release acceptance remain pending.
+- Actions run 46118484988 (commit 4858b97): Linux/Windows core, Windows GUI and standalone executable packaging checks passed; artifact retention intentionally skipped.
+- Local Windows 11 build (application source 59c7cac): Python 3.13.14/Tk 8.6; smoke test, embedded icon and version 0.1.0-rc.2 verified.
+- Local executable: 11,513,673 bytes; SHA-256: 8b116bbe7d83f5312074f8c1d4f66e1e199025f21ba3ad4b3850494a48002c00.
+
+Manual acceptance, performance measurements and final release approval remain pending.
